@@ -85,11 +85,14 @@ fun TimelineScreen(
     var visibleCount by remember { mutableIntStateOf(20) }
 
     val wardOptions = listOf("সকল ওয়ার্ড") + UnionReferenceData.wards.map { "ওয়ার্ড ${BengaliUtils.toBanglaDigits(it)}" }
-    val villageOptions = listOf("সকল গ্রাম") + UnionReferenceData.commonVillages
-    val categoryOptions = listOf("সকল বিভাগ") + UnionReferenceData.categories
-
     val selectedWardNum = if (selectedWardLabel == "সকল ওয়ার্ড") null
     else BengaliUtils.normalizeDigitsToAscii(selectedWardLabel).filter { it.isDigit() }.toIntOrNull()
+    val villageOptions = listOf("সকল গ্রাম") + if (selectedWardNum != null && UnionReferenceData.wardVillages.containsKey(selectedWardNum)) {
+        UnionReferenceData.villagesForWard(selectedWardNum)
+    } else {
+        UnionReferenceData.commonVillages.filter { it != "সকল গ্রাম" }
+    }
+    val categoryOptions = listOf("সকল বিভাগ") + UnionReferenceData.categories
 
     val filtered = remember(
         activities,

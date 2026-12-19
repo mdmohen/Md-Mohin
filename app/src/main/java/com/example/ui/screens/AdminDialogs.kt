@@ -118,18 +118,26 @@ fun ActivityEditorDialog(
                 OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("বিস্তারিত বিবরণ *") }, minLines = 3)
                 OutlinedTextField(value = dateIso, onValueChange = { dateIso = it }, label = { Text("তারিখ (YYYY-MM-DD) *") }, singleLine = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BanglaDropdownSelector(
-                        label = "গ্রাম",
-                        selectedValue = village,
-                        options = UnionReferenceData.commonVillages,
-                        onSelected = { village = it },
-                        modifier = Modifier.weight(1f)
-                    )
+                    val dialogVillages = if (wardNum == 0) UnionReferenceData.commonVillages
+                    else UnionReferenceData.villagesForWard(wardNum)
                     BanglaDropdownSelector(
                         label = "ওয়ার্ড",
                         selectedValue = wardLabel,
                         options = wardOptions,
-                        onSelected = { wardLabel = it },
+                        onSelected = { newWardLabel ->
+                            wardLabel = newWardLabel
+                            val newNum = if (newWardLabel == "সকল ওয়ার্ড") 0
+                            else BengaliUtils.normalizeDigitsToAscii(newWardLabel).filter { it.isDigit() }.toIntOrNull() ?: 0
+                            val nextList = if (newNum == 0) UnionReferenceData.commonVillages else UnionReferenceData.villagesForWard(newNum)
+                            if (village !in nextList) village = nextList.first()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    BanglaDropdownSelector(
+                        label = "গ্রাম",
+                        selectedValue = village,
+                        options = dialogVillages,
+                        onSelected = { village = it },
                         modifier = Modifier.weight(1f)
                     )
                 }

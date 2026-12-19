@@ -292,19 +292,25 @@ fun ApplicationScreen(
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BanglaDropdownSelector(
-                        label = "গ্রাম *",
-                        selectedValue = village,
-                        options = UnionReferenceData.commonVillages.filter { it != "সকল গ্রাম" },
-                        onSelected = { village = it },
-                        modifier = Modifier.weight(1.3f)
-                    )
+                    val wardVillageOptions = UnionReferenceData.villagesForWard(selectedWardNum)
                     BanglaDropdownSelector(
                         label = "ওয়ার্ড (১–৯) *",
                         selectedValue = selectedWardLabel,
                         options = wardOptions,
-                        onSelected = { selectedWardLabel = it },
+                        onSelected = { newWardLabel ->
+                            selectedWardLabel = newWardLabel
+                            val newWardNum = BengaliUtils.normalizeDigitsToAscii(newWardLabel).filter { it.isDigit() }.toIntOrNull() ?: 1
+                            val newList = UnionReferenceData.villagesForWard(newWardNum)
+                            if (village !in newList) village = newList.first()
+                        },
                         modifier = Modifier.weight(1f)
+                    )
+                    BanglaDropdownSelector(
+                        label = "গ্রাম *",
+                        selectedValue = village,
+                        options = wardVillageOptions,
+                        onSelected = { village = it },
+                        modifier = Modifier.weight(1.3f)
                     )
                 }
 

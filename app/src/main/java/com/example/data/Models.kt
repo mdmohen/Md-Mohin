@@ -118,7 +118,14 @@ object UnionReferenceData {
         "অন্যান্য জনসেবা"
     )
 
+    val wardVillages: Map<Int, List<String>> = mapOf(
+        9 to listOf("তুলাতলী", "চান্দুপুর", "নারান্দিয়া")
+    )
+
     val commonVillages: List<String> = listOf(
+        "তুলাতলী",
+        "চান্দুপুর",
+        "নারান্দিয়া",
         "রায়কোট দক্ষিণ",
         "বেতাগাঁও",
         "দক্ষিণ পাড়া",
@@ -132,6 +139,9 @@ object UnionReferenceData {
         "লক্ষ্মীপুর",
         "সকল গ্রাম"
     )
+
+    fun villagesForWard(ward: Int): List<String> =
+        wardVillages[ward] ?: commonVillages.filter { it != "সকল গ্রাম" }
 }
 
 @Keep
@@ -294,41 +304,77 @@ sealed interface UiState<out T> {
 object InitialHistoricalRecords {
     const val ID_MP_ELECTION = "hist_2026_02_12_mp_election"
     const val ID_OATH_TAKING = "hist_2026_02_17_oath_taking"
+    const val ID_WARD9_CC_ROAD = "ward9_tulatoli_cc_road"
+    const val ID_WARD9_DRAIN = "ward9_tulatoli_drain"
 
     val entries: List<ActivityRecord> = listOf(
-            ActivityRecord(
-                id = ID_MP_ELECTION,
-                title = "মোবাশ্বের আলম ভুইয়া কুমিল্লা-১০ আসনের সংসদ সদস্য নির্বাচিত",
-                description = "১২ ফেব্রুয়ারি ২০২৬ তারিখে মোবাশ্বের আলম ভুইয়া কুমিল্লা-১০ আসনের সংসদ সদস্য হিসেবে নির্বাচিত হয়েছেন বলে প্রাথমিক তথ্য হিসেবে সংরক্ষিত। এটি একটি ঐতিহাসিক ঘটনা (উন্নয়ন প্রকল্প নয়) এবং প্রশাসকের যাচাইয়ের অপেক্ষায় রয়েছে।",
-                eventDateIso = "2026-02-12",
-                village = "সকল গ্রাম",
-                ward = 0,
-                category = "ঐতিহাসিক ঘটনা",
-                eventType = EventType.HISTORICAL.name,
-                department = "প্রাথমিক ঐতিহাসিক নথি",
-                budgetBdt = 0L,
-                status = ActivityStatus.HISTORICAL.name,
-                sourceRef = "প্রাথমিক তথ্য — প্রশাসকের যাচাইকরণ প্রয়োজন",
-                verificationStatus = VerificationStatus.PENDING_VERIFICATION.name,
-                published = true,
-                archived = false
-            ),
-            ActivityRecord(
-                id = ID_OATH_TAKING,
-                title = "সংসদ সদস্যদের শপথ গ্রহণ অনুষ্ঠান",
-                description = "১৭ ফেব্রুয়ারি ২০২৬ তারিখে নবনির্বাচিত সংসদ সদস্যদের শপথ গ্রহণ অনুষ্ঠিত হয়েছে বলে প্রাথমিক তথ্য হিসেবে সংরক্ষিত। এটি একটি ঐতিহাসিক ঘটনা (উন্নয়ন প্রকল্প নয়) এবং প্রশাসকের যাচাইয়ের অপেক্ষায় রয়েছে।",
-                eventDateIso = "2026-02-17",
-                village = "সকল গ্রাম",
-                ward = 0,
-                category = "ঐতিহাসিক ঘটনা",
-                eventType = EventType.HISTORICAL.name,
-                department = "প্রাথমিক ঐতিহাসিক নথি",
-                budgetBdt = 0L,
-                status = ActivityStatus.HISTORICAL.name,
-                sourceRef = "প্রাথমিক তথ্য — প্রশাসকের যাচাইকরণ প্রয়োজন",
-                verificationStatus = VerificationStatus.PENDING_VERIFICATION.name,
-                published = true,
-                archived = false
-            )
+        ActivityRecord(
+            id = ID_WARD9_CC_ROAD,
+            title = "তুলাতলী উত্তর পাড়া সৈয়দ মেম্বারের বাড়ির রাস্তা সিসি ঢালাই",
+            description = "৯ নং ওয়ার্ডের তুলাতলী গ্রামের উত্তর পাড়ায় সৈয়দ মেম্বারের বাড়ির রাস্তা সিসি ঢালাই কাজ সম্পন্ন হয়েছে। (আনুষ্ঠানিক প্রশাসনিক যাচাইয়ের অপেক্ষায় রয়েছে।)",
+            eventDateIso = "2026-12-19",
+            village = "তুলাতলী",
+            ward = 9,
+            category = "রাস্তা ও যোগাযোগ",
+            eventType = EventType.DEVELOPMENT.name,
+            department = "ওয়ার্ড ৯ — তুলাতলী",
+            budgetBdt = 0L,
+            status = ActivityStatus.COMPLETED.name,
+            sourceRef = "প্রাথমিক তথ্য — প্রশাসকের যাচাইকরণ প্রয়োজন",
+            verificationStatus = VerificationStatus.PENDING_VERIFICATION.name,
+            published = true,
+            archived = false
+        ),
+        ActivityRecord(
+            id = ID_WARD9_DRAIN,
+            title = "তুলাতলী মধ্য পাড়া রফিক সওদাগরের বাড়ির পাশে ড্রেন নির্মাণ",
+            description = "৯ নং ওয়ার্ডের তুলাতলী গ্রামের মধ্য পাড়ায় রফিক সওদাগরের বাড়ির পাশ দিয়ে ড্রেন নির্মাণ কাজ সম্পন্ন হয়েছে। (আনুষ্ঠানিক প্রশাসনিক যাচাইয়ের অপেক্ষায় রয়েছে।)",
+            eventDateIso = "2026-12-19",
+            village = "তুলাতলী",
+            ward = 9,
+            category = "ড্রেনেজ ও জলাবদ্ধতা",
+            eventType = EventType.DEVELOPMENT.name,
+            department = "ওয়ার্ড ৯ — তুলাতলী",
+            budgetBdt = 0L,
+            status = ActivityStatus.COMPLETED.name,
+            sourceRef = "প্রাথমিক তথ্য — প্রশাসকের যাচাইকরণ প্রয়োজন",
+            verificationStatus = VerificationStatus.PENDING_VERIFICATION.name,
+            published = true,
+            archived = false
+        ),
+        ActivityRecord(
+            id = ID_MP_ELECTION,
+            title = "মোবাশ্বের আলম ভুইয়া কুমিল্লা-১০ আসনের সংসদ সদস্য নির্বাচিত",
+            description = "১২ ফেব্রুয়ারি ২০২৬ তারিখে মোবাশ্বের আলম ভুইয়া কুমিল্লা-১০ আসনের সংসদ সদস্য হিসেবে নির্বাচিত হয়েছেন বলে প্রাথমিক তথ্য হিসেবে সংরক্ষিত। এটি একটি ঐতিহাসিক ঘটনা (উন্নয়ন প্রকল্প নয়) এবং প্রশাসকের যাচাইয়ের অপেক্ষায় রয়েছে।",
+            eventDateIso = "2026-02-12",
+            village = "সকল গ্রাম",
+            ward = 0,
+            category = "ঐতিহাসিক ঘটনা",
+            eventType = EventType.HISTORICAL.name,
+            department = "প্রাথমিক ঐতিহাসিক নথি",
+            budgetBdt = 0L,
+            status = ActivityStatus.HISTORICAL.name,
+            sourceRef = "প্রাথমিক তথ্য — প্রশাসকের যাচাইকরণ প্রয়োজন",
+            verificationStatus = VerificationStatus.PENDING_VERIFICATION.name,
+            published = true,
+            archived = false
+        ),
+        ActivityRecord(
+            id = ID_OATH_TAKING,
+            title = "সংসদ সদস্যদের শপথ গ্রহণ অনুষ্ঠান",
+            description = "১৭ ফেব্রুয়ারি ২০২৬ তারিখে নবনির্বাচিত সংসদ সদস্যদের শপথ গ্রহণ অনুষ্ঠিত হয়েছে বলে প্রাথমিক তথ্য হিসেবে সংরক্ষিত। এটি একটি ঐতিহাসিক ঘটনা (উন্নয়ন প্রকল্প নয়) এবং প্রশাসকের যাচাইয়ের অপেক্ষায় রয়েছে।",
+            eventDateIso = "2026-02-17",
+            village = "সকল গ্রাম",
+            ward = 0,
+            category = "ঐতিহাসিক ঘটনা",
+            eventType = EventType.HISTORICAL.name,
+            department = "প্রাথমিক ঐতিহাসিক নথি",
+            budgetBdt = 0L,
+            status = ActivityStatus.HISTORICAL.name,
+            sourceRef = "প্রাথমিক তথ্য — প্রশাসকের যাচাইকরণ প্রয়োজন",
+            verificationStatus = VerificationStatus.PENDING_VERIFICATION.name,
+            published = true,
+            archived = false
         )
+    )
 }

@@ -219,10 +219,10 @@ class UnionRepository(
             if (created > 0) {
                 appendAuditLog(
                     role = role,
-                    action = "SEED_HISTORICAL",
+                    action = "SEED_INITIAL_RECORDS",
                     targetCollection = "activities",
-                    targetId = InitialHistoricalRecords.ID_MP_ELECTION,
-                    summary = "প্রাথমিক $created টি ঐতিহাসিক তথ্য যাচাইয়ের অপেক্ষায় সংরক্ষণ করা হয়েছে।"
+                    targetId = InitialHistoricalRecords.ID_WARD9_CC_ROAD,
+                    summary = "প্রাথমিক $created টি ঐতিহাসিক ও ওয়ার্ড ৯ কার্যক্রম যাচাইয়ের অপেক্ষায় সংরক্ষণ করা হয়েছে।"
                 )
             }
             Result.success(created)

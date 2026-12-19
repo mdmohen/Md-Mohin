@@ -67,13 +67,16 @@ fun ReportsScreen(
     var statusFeedback by remember { mutableStateOf<String?>(null) }
 
     val wardOptions = listOf("সকল ওয়ার্ড") + UnionReferenceData.wards.map { "ওয়ার্ড ${BengaliUtils.toBanglaDigits(it)}" }
-    val villageOptions = listOf("সকল গ্রাম") + UnionReferenceData.commonVillages
+    val wardNum = if (selectedWardLabel == "সকল ওয়ার্ড") null
+    else BengaliUtils.normalizeDigitsToAscii(selectedWardLabel).filter { it.isDigit() }.toIntOrNull()
+    val villageOptions = listOf("সকল গ্রাম") + if (wardNum != null && UnionReferenceData.wardVillages.containsKey(wardNum)) {
+        UnionReferenceData.villagesForWard(wardNum)
+    } else {
+        UnionReferenceData.commonVillages.filter { it != "সকল গ্রাম" }
+    }
     val today = BengaliUtils.todayIso()
     val thisMonth = today.take(7)
     val thisYear = today.take(4)
-
-    val wardNum = if (selectedWardLabel == "সকল ওয়ার্ড") null
-    else BengaliUtils.normalizeDigitsToAscii(selectedWardLabel).filter { it.isDigit() }.toIntOrNull()
 
     val reportRecords = remember(activities, selectedPeriod, wardNum, selectedVillage) {
         activities.filter { r ->
