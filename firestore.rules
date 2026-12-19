@@ -1,0 +1,345 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Bootstrapped initial Super Admin (verified email required to prevent spoofing)
+    function isBootstrapSuperAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email == 'mdmhn910@gmail.com';
+    }
+
+    function hasRole(roleName) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/staff_roles/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/staff_roles/$(request.auth.uid)).data.role == roleName;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapSuperAdmin() || hasRole('SUPER_ADMIN');
+    }
+
+    function isEditor() {
+      return isSuperAdmin() || hasRole('EDITOR');
+    }
+
+    function isReviewer() {
+      return isSuperAdmin() || hasRole('REVIEWER');
+    }
+
+    function isStaff() {
+      return isSuperAdmin() || hasRole('EDITOR') || hasRole('REVIEWER');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidActivity(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
+             data.eventDateIso is string && data.eventDateIso.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.village is string && data.village.size() >= 1 && data.village.size() <= 100 &&
+             data.ward is int && data.ward >= 0 && data.ward <= 9 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.eventType in ['DEVELOPMENT', 'SERVICE', 'HISTORICAL'] &&
+             data.budgetBdt is int && data.budgetBdt >= 0 && data.budgetBdt <= 10000000000 &&
+             data.status in ['HISTORICAL', 'COMPLETED', 'ONGOING', 'PENDING', 'CANCELLED'] &&
+             data.sourceRef is string && data.sourceRef.size() >= 1 && data.sourceRef.size() <= 400 &&
+             data.verificationStatus in ['PENDING_VERIFICATION', 'VERIFIED', 'REJECTED'] &&
+             data.published is bool &&
+             data.archived is bool &&
+             data.createdByUid is string && data.createdByUid.size() <= 128 &&
+             data.updatedByUid is string && data.updatedByUid.size() <= 128 &&
+             isOptString(data, 'department', 150) &&
+             isOptString(data, 'mediaThumbBase64', 280000) &&
+             isOptString(data, 'mediaExternalUrl', 600) &&
+             isOptString(data, 'documentRefName', 250) &&
+             isOptString(data, 'verifiedByUid', 128) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivityUpdate(data) {
+      return data.activityId is string && isValidId(data.activityId) &&
+             data.note is string && data.note.size() >= 2 && data.note.size() <= 1000 &&
+             data.statusSnapshot is string && data.statusSnapshot.size() <= 40 &&
+             data.published is bool &&
+             data.createdByUid is string && data.createdByUid == request.auth.uid &&
+             isOptString(data, 'createdByEmail', 200) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+             data.body is string && data.body.size() >= 5 && data.body.size() <= 2000 &&
+             data.dateIso is string && data.dateIso.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.priority in ['NORMAL', 'IMPORTANT'] &&
+             data.published is bool &&
+             data.createdByUid is string && data.createdByUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPrivateApplication(data) {
+      return data.trackingNumber is string && isValidId(data.trackingNumber) &&
+             data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 120 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 20 &&
+             data.village is string && data.village.size() >= 1 && data.village.size() <= 100 &&
+             data.ward is int && data.ward >= 1 && data.ward <= 9 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
+             data.status in ['RECEIVED', 'UNDER_REVIEW', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'] &&
+             data.adminNote is string && data.adminNote.size() <= 1500 &&
+             data.publicNote is string && data.publicNote.size() <= 800 &&
+             data.verificationHash is string && data.verificationHash.size() == 64 && data.verificationHash.matches('^[a-f0-9]{64}$') &&
+             data.submittedByUid is string && data.submittedByUid.size() <= 128 &&
+             isOptString(data, 'mediaThumbBase64', 280000) &&
+             isOptString(data, 'videoFileName', 200) &&
+             isOptString(data, 'documentFileName', 200) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApplicationStatus(data) {
+      return data.trackingNumber is string && isValidId(data.trackingNumber) &&
+             data.ward is int && data.ward >= 1 && data.ward <= 9 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.status in ['RECEIVED', 'UNDER_REVIEW', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED'] &&
+             data.publicNote is string && data.publicNote.size() <= 800 &&
+             data.verificationHash is string && data.verificationHash.size() == 64 && data.verificationHash.matches('^[a-f0-9]{64}$') &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGalleryItem(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+             data.galleryType in ['DEVELOPMENT', 'COMPLAINT', 'COMPLETED'] &&
+             data.mediaKind in ['PHOTO', 'VIDEO'] &&
+             data.eventDateIso is string && data.eventDateIso.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.ward is int && data.ward >= 0 && data.ward <= 9 &&
+             data.published is bool &&
+             data.uploadedByUid is string && data.uploadedByUid.size() <= 128 &&
+             isOptString(data, 'caption', 600) &&
+             isOptString(data, 'thumbBase64', 280000) &&
+             isOptString(data, 'mediaUrl', 600) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidStaffRole(data) {
+      return data.email is string && data.email.size() >= 5 && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.role in ['SUPER_ADMIN', 'EDITOR', 'REVIEWER'] &&
+             data.assignedByUid is string && data.assignedByUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid == request.auth.uid &&
+             data.actorEmail is string && data.actorEmail.size() <= 200 &&
+             data.actorRole is string && data.actorRole in ['SUPER_ADMIN', 'EDITOR', 'REVIEWER'] &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+             data.targetCollection is string && data.targetCollection.size() >= 2 && data.targetCollection.size() <= 80 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 500 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Official Activities & Historical Events
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && ((existing().published == true && existing().archived == false) || isStaff());
+      allow list: if (resource.data.published == true && resource.data.archived == false) || isStaff();
+
+      allow create: if isValidId(activityId) &&
+                       isEditor() &&
+                       isValidActivity(incoming()) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'description', 'eventDateIso', 'village', 'ward', 'category', 'eventType', 'budgetBdt', 'status', 'sourceRef', 'verificationStatus', 'published', 'archived', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'eventDateIso', 'village', 'ward', 'category', 'eventType', 'department', 'budgetBdt', 'status', 'sourceRef', 'verificationStatus', 'published', 'archived', 'mediaThumbBase64', 'mediaExternalUrl', 'documentRefName', 'createdByUid', 'updatedByUid', 'verifiedByUid', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(activityId) &&
+                       isEditor() &&
+                       isValidActivity(incoming()) &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'eventDateIso', 'village', 'ward', 'category', 'eventType', 'department', 'budgetBdt', 'status', 'sourceRef', 'verificationStatus', 'published', 'archived', 'mediaThumbBase64', 'mediaExternalUrl', 'documentRefName', 'updatedByUid', 'verifiedByUid', 'updatedAt']);
+
+      allow delete: if isValidId(activityId) && isSuperAdmin();
+    }
+
+    // 2. Activity Progress Updates
+    match /activity_updates/{updateId} {
+      allow get: if isValidId(updateId) && (existing().published == true || isStaff());
+      allow list: if resource.data.published == true || isStaff();
+
+      allow create: if isValidId(updateId) &&
+                       isEditor() &&
+                       isValidActivityUpdate(incoming()) &&
+                       exists(/databases/$(database)/documents/activities/$(incoming().activityId)) &&
+                       incoming().keys().hasAll(['activityId', 'note', 'statusSnapshot', 'published', 'createdByUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['activityId', 'note', 'statusSnapshot', 'published', 'createdByUid', 'createdByEmail', 'createdAt']);
+
+      allow update, delete: if isValidId(updateId) && isSuperAdmin();
+    }
+
+    // 3. Official Announcements
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().published == true || isStaff());
+      allow list: if resource.data.published == true || isStaff();
+
+      allow create: if isValidId(announcementId) &&
+                       isEditor() &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'body', 'dateIso', 'priority', 'published', 'createdByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'body', 'dateIso', 'priority', 'published', 'createdByUid', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(announcementId) &&
+                       isEditor() &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'dateIso', 'priority', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(announcementId) && isSuperAdmin();
+    }
+
+    // 4. Private Resident Applications & Complaints (NO public read!)
+    match /applications_private/{trackingId} {
+      allow get: if isValidId(trackingId) && isReviewer();
+      allow list: if isReviewer();
+
+      // Any resident can submit without creating an account, strictly locked to RECEIVED state
+      allow create: if isValidId(trackingId) &&
+                       isValidPrivateApplication(incoming()) &&
+                       incoming().trackingNumber == trackingId &&
+                       incoming().status == 'RECEIVED' &&
+                       incoming().adminNote == '' &&
+                       incoming().publicNote == '' &&
+                       ((!isSignedIn() && incoming().submittedByUid == 'public_resident') || (isSignedIn() && incoming().submittedByUid == request.auth.uid)) &&
+                       incoming().keys().hasAll(['trackingNumber', 'applicantName', 'mobileNumber', 'village', 'ward', 'category', 'subject', 'description', 'status', 'adminNote', 'publicNote', 'verificationHash', 'submittedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['trackingNumber', 'applicantName', 'mobileNumber', 'village', 'ward', 'category', 'subject', 'description', 'status', 'adminNote', 'publicNote', 'verificationHash', 'mediaThumbBase64', 'videoFileName', 'documentFileName', 'submittedByUid', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(trackingId) &&
+                       isReviewer() &&
+                       isValidPrivateApplication(incoming()) &&
+                       incoming().trackingNumber == existing().trackingNumber &&
+                       incoming().applicantName == existing().applicantName &&
+                       incoming().mobileNumber == existing().mobileNumber &&
+                       incoming().verificationHash == existing().verificationHash &&
+                       incoming().submittedByUid == existing().submittedByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'publicNote', 'updatedAt']);
+
+      allow delete: if isValidId(trackingId) && isSuperAdmin();
+    }
+
+    // 5. PII-Free Tracking Status Record (Single-doc get only, NO list scraping!)
+    match /application_status/{trackingId} {
+      allow get: if isValidId(trackingId);
+      allow list: if isReviewer();
+
+      allow create: if isValidId(trackingId) &&
+                       isValidApplicationStatus(incoming()) &&
+                       incoming().trackingNumber == trackingId &&
+                       incoming().status == 'RECEIVED' &&
+                       incoming().publicNote == '' &&
+                       existsAfter(/databases/$(database)/documents/applications_private/$(trackingId)) &&
+                       getAfter(/databases/$(database)/documents/applications_private/$(trackingId)).data.verificationHash == incoming().verificationHash &&
+                       incoming().keys().hasAll(['trackingNumber', 'ward', 'category', 'status', 'publicNote', 'verificationHash', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['trackingNumber', 'ward', 'category', 'status', 'publicNote', 'verificationHash', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(trackingId) &&
+                       isReviewer() &&
+                       isValidApplicationStatus(incoming()) &&
+                       incoming().trackingNumber == existing().trackingNumber &&
+                       incoming().verificationHash == existing().verificationHash &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'publicNote', 'updatedAt']);
+
+      allow delete: if isValidId(trackingId) && isSuperAdmin();
+    }
+
+    // 6. Photo & Video Gallery
+    match /gallery_items/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isStaff());
+      allow list: if resource.data.published == true || isStaff();
+
+      allow create: if isValidId(itemId) &&
+                       (isEditor() || (isReviewer() && incoming().galleryType == 'COMPLAINT')) &&
+                       isValidGalleryItem(incoming()) &&
+                       incoming().uploadedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'galleryType', 'mediaKind', 'eventDateIso', 'ward', 'published', 'uploadedByUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['title', 'caption', 'galleryType', 'mediaKind', 'eventDateIso', 'ward', 'thumbBase64', 'mediaUrl', 'published', 'uploadedByUid', 'createdAt']);
+
+      allow update: if isValidId(itemId) &&
+                       isEditor() &&
+                       isValidGalleryItem(incoming()) &&
+                       incoming().uploadedByUid == existing().uploadedByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'galleryType', 'published', 'mediaUrl']);
+
+      allow delete: if isValidId(itemId) && isSuperAdmin();
+    }
+
+    // 7. Staff Roles (RBAC — Super Admin only!)
+    match /staff_roles/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+
+      allow create: if isValidId(uid) &&
+                       isSuperAdmin() &&
+                       isValidStaffRole(incoming()) &&
+                       incoming().assignedByUid == request.auth.uid &&
+                       incoming().keys().hasAll(['email', 'displayName', 'role', 'assignedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['email', 'displayName', 'role', 'assignedByUid', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(uid) &&
+                       isSuperAdmin() &&
+                       isValidStaffRole(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'assignedByUid', 'updatedAt']);
+
+      allow delete: if isValidId(uid) && isSuperAdmin();
+    }
+
+    // 8. Immutable Audit Logs (Super Admin read only; Staff append only)
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isSuperAdmin();
+      allow list: if isSuperAdmin();
+
+      allow create: if isValidId(logId) &&
+                       isStaff() &&
+                       isValidAuditLog(incoming()) &&
+                       incoming().keys().hasAll(['actorUid', 'actorEmail', 'actorRole', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt']) &&
+                       incoming().keys().hasOnly(['actorUid', 'actorEmail', 'actorRole', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt']);
+
+      allow update, delete: if false;
+    }
+  }
+}

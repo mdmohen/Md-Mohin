@@ -1,0 +1,6 @@
+{
+  "name": "রায়কোট দক্ষিণ ইউনিয়ন",
+  "description": "রায়কোট দক্ষিণ ইউনিয়ন, নাঙ্গলকোট, কুমিল্লা – উন্নয়ন ও জনসেবা কার্যক্রম ট্র্যাকিং, আবেদন ও অভিযোগ ব্যবস্থাপনা অ্যাপ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

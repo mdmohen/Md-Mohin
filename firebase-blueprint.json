@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "ActivityRecord": {
+      "title": "ActivityRecord",
+      "description": "Official development activity, public service record, or historical event for Raikot South Union.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Activity or event title in Bengali" },
+        "description": { "type": "string", "description": "Detailed description" },
+        "eventDateIso": { "type": "string", "description": "Event date in yyyy-MM-dd format" },
+        "village": { "type": "string", "description": "Village name in Raikot South Union" },
+        "ward": { "type": "integer", "description": "Ward number 0 (union-wide) or 1 to 9" },
+        "category": { "type": "string", "description": "Category name in Bengali" },
+        "eventType": { "type": "string", "enum": ["DEVELOPMENT", "SERVICE", "HISTORICAL"] },
+        "department": { "type": "string", "description": "Responsible department or person (optional)" },
+        "budgetBdt": { "type": "integer", "description": "Estimated or approved budget in Bangladeshi Taka" },
+        "status": { "type": "string", "enum": ["HISTORICAL", "COMPLETED", "ONGOING", "PENDING", "CANCELLED"] },
+        "sourceRef": { "type": "string", "description": "Source or official reference" },
+        "verificationStatus": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"] },
+        "published": { "type": "boolean", "description": "Whether visible to public visitors" },
+        "archived": { "type": "boolean", "description": "Whether archived by admin" },
+        "mediaThumbBase64": { "type": "string", "description": "Optional compressed JPEG thumbnail in Base64" },
+        "mediaExternalUrl": { "type": "string", "description": "Optional HTTPS URL to external Storage media" },
+        "documentRefName": { "type": "string", "description": "Optional attached document filename or URL" },
+        "createdByUid": { "type": "string", "description": "Author UID" },
+        "updatedByUid": { "type": "string", "description": "Last editor UID" },
+        "verifiedByUid": { "type": "string", "description": "Verifier UID if verified" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "description", "eventDateIso", "village", "ward", "category", "eventType", "budgetBdt", "status", "sourceRef", "verificationStatus", "published", "archived", "createdByUid", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "ActivityUpdate": {
+      "title": "ActivityUpdate",
+      "description": "Chronological progress update attached to an official activity record.",
+      "type": "object",
+      "properties": {
+        "activityId": { "type": "string" },
+        "note": { "type": "string" },
+        "statusSnapshot": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdByEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activityId", "note", "statusSnapshot", "published", "createdByUid", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official union notice or latest update shown on the public homepage.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "priority": { "type": "string", "enum": ["NORMAL", "IMPORTANT"] },
+        "published": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "dateIso", "priority", "published", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "PrivateApplication": {
+      "title": "PrivateApplication",
+      "description": "Resident application or complaint containing private contact info. Readable only by authorized staff.",
+      "type": "object",
+      "properties": {
+        "trackingNumber": { "type": "string" },
+        "applicantName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "village": { "type": "string" },
+        "ward": { "type": "integer" },
+        "category": { "type": "string" },
+        "subject": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["RECEIVED", "UNDER_REVIEW", "ACCEPTED", "IN_PROGRESS", "COMPLETED", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "publicNote": { "type": "string" },
+        "verificationHash": { "type": "string" },
+        "mediaThumbBase64": { "type": "string" },
+        "videoFileName": { "type": "string" },
+        "documentFileName": { "type": "string" },
+        "submittedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingNumber", "applicantName", "mobileNumber", "village", "ward", "category", "subject", "description", "status", "adminNote", "publicNote", "verificationHash", "submittedByUid", "createdAt", "updatedAt"]
+    },
+    "ApplicationStatus": {
+      "title": "ApplicationStatus",
+      "description": "PII-free tracking status record verified by SHA-256 hash of tracking number and last 4 mobile digits.",
+      "type": "object",
+      "properties": {
+        "trackingNumber": { "type": "string" },
+        "ward": { "type": "integer" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["RECEIVED", "UNDER_REVIEW", "ACCEPTED", "IN_PROGRESS", "COMPLETED", "REJECTED"] },
+        "publicNote": { "type": "string" },
+        "verificationHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackingNumber", "ward", "category", "status", "publicNote", "verificationHash", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Media item for development, complaint, or completed project galleries.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "galleryType": { "type": "string", "enum": ["DEVELOPMENT", "COMPLAINT", "COMPLETED"] },
+        "mediaKind": { "type": "string", "enum": ["PHOTO", "VIDEO"] },
+        "eventDateIso": { "type": "string" },
+        "ward": { "type": "integer" },
+        "thumbBase64": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "published": { "type": "boolean" },
+        "uploadedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "galleryType", "mediaKind", "eventDateIso", "ward", "published", "uploadedByUid", "createdAt"]
+    },
+    "StaffRole": {
+      "title": "StaffRole",
+      "description": "Role-based access control assignment managed exclusively by Super Admin.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "EDITOR", "REVIEWER"] },
+        "assignedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "assignedByUid", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative change history.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "actorRole", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/activities/{activityId}": {
+      "schema": { "$ref": "ActivityRecord" },
+      "description": "Official activities and historical events (publicly readable when published and not archived)."
+    },
+    "/activity_updates/{updateId}": {
+      "schema": { "$ref": "ActivityUpdate" },
+      "description": "Progress updates linked to activity records."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "Announcement" },
+      "description": "Official union announcements shown on homepage."
+    },
+    "/applications_private/{trackingId}": {
+      "schema": { "$ref": "PrivateApplication" },
+      "description": "Private resident applications/complaints containing PII. Never publicly readable."
+    },
+    "/application_status/{trackingId}": {
+      "schema": { "$ref": "ApplicationStatus" },
+      "description": "PII-free tracking status document for applicant verification lookup."
+    },
+    "/gallery_items/{itemId}": {
+      "schema": { "$ref": "GalleryItem" },
+      "description": "Photo and video gallery records split by development, complaint, and completed."
+    },
+    "/staff_roles/{uid}": {
+      "schema": { "$ref": "StaffRole" },
+      "description": "RBAC role documents for Super Admin, Editor, and Reviewer."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "AuditLog" },
+      "description": "Append-only audit trail visible only to Super Admin."
+    }
+  }
+}
